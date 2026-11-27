@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <title>Nostr フライヤー v3.4</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Darumadrop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+    rel="stylesheet">
+
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 297mm;
+      height: 210mm;
+    }
+
+    body {
+      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans CJK JP", sans-serif;
+      background: linear-gradient(160deg, #FFF8E1 0%, #FDEEC3 55%, #FDE3B8 100%);
+      color: #4A3060;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 紙吹雪 */
+    .confetti {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .confetti i {
+      position: absolute;
+      display: block;
+      border-radius: 0.8mm;
+      opacity: 0.85;
+    }
+
+    /* 丸い紙吹雪用 */
+    .confetti i.dot {
+      border-radius: 50%;
+    }
+
+    /* ガーランド */
+    .garland {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 297mm;
+      height: 26mm;
+      pointer-events: none;
+    }
+
+    .page {
+      position: relative;
+      z-index: 0;
+      padding: 23mm 9mm 7mm 9mm;
+      height: 210mm;
+      display: flex;
+      flex-direction: column;
+      gap: 4mm;
+    }
+
+    /* ===== 上：メッセージ ===== */
+    .top {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      height: 30mm;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 2mm 4mm;
+    }
+
+    .message .placeholder {
+      font-family: "Darumadrop One", sans-serif;
+      font-size: 40pt;
+      font-weight: 400;
+      line-height: 1.3;
+      color: #7B4FA6;
+      letter-spacing: .04em;
+    }
+
+    .message .placeholder-sub {
+      font-family: "Zen Maru Gothic", sans-serif;
+      margin-top: 2mm;
+      font-size: 13.5pt;
+      font-weight: 700;
+      color: #B08AC9;
+    }
+
+    /* ===== 下半分 ===== */
+    .bottom {
+      position: relative;
+      display: flex;
+      gap: 6mm;
+      flex: 1;
+    }
+
+    .card {
+      flex: 1;
+      background: #fff;
+      border-radius: 5mm;
+      padding: 4.5mm 5mm;
+      display: flex;
+      flex-direction: column;
+      gap: 3mm;
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 3mm;
+      height: 12mm;
+      flex: none;
+    }
+
+    .card-head .name {
+      font-size: 17pt;
+      font-weight: 900;
+    }
+
+    .card-head .tag {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: #fff;
+      padding: 1mm 3mm;
+      border-radius: 99mm;
+    }
+
+    .card-flow .name {
+      color: #E7548F;
+    }
+
+    .card-flow .tag {
+      background: #F78FB3;
+    }
+
+    .card-note .name {
+      color: #2E9C7E;
+    }
+
+    .card-note .tag {
+      background: #57B7A3;
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 3.5mm;
+      flex: 1;
+    }
+
+    .card-body .shot {
+      position: relative;
+    }
+
+    .card-body .shot img {
+      width: 100%;
+      height: 62mm;
+      object-fit: cover;
+      object-position: top left;
+      border-radius: 3mm;
+      border: .5mm solid #EEE3F5;
+      display: block;
+    }
+
+    .card-note .shot img {
+      object-position: center;
+    }
+
+    .under {
+      display: flex;
+      gap: 4.5mm;
+      align-items: center;
+      flex: 1;
+    }
+
+    .qrbox {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5mm;
+      position: relative;
+      z-index: 2;
+    }
+
+    .qrbox img.qr {
+      width: 40mm;
+      height: 40mm;
+    }
+
+    .qrbox .url {
+      font-size: 8pt;
+      font-weight: 700;
+      color: #8A739E;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .steps {
+      font-size: 11.5pt;
+      font-weight: 700;
+      line-height: 1.65;
+      color: #5B4370;
+      flex: 1;
+    }
+
+    .steps b {
+      color: #E7548F;
+    }
+
+    .card-note .steps b {
+      color: #2E9C7E;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- 紙吹雪（左端・右端から内側へ弾けるような軌跡） -->
+  
+
+  <!-- ガーランド -->
+  <svg class="garland" viewBox="0 0 1123 98" preserveAspectRatio="none">
+    <path d="M0,6 Q280,86 561,40 T1123,6" fill="none" stroke="#8A6D4B" stroke-width="3" />
+    <g>
+      <polygon points="24,13 64,23 39,55" fill="#F59A3E" />
+      <polygon points="108,33 150,41 126,74" fill="#57B7A3" />
+      <polygon points="195,48 237,53 215,87" fill="#8E5BB5" />
+      <polygon points="280,56 322,57 303,92" fill="#F27EA9" />
+      <polygon points="367,58 409,56 392,92" fill="#FFC93C" />
+      <polygon points="454,53 496,49 481,86" fill="#F59A3E" />
+      <polygon points="541,43 583,36 570,75" fill="#57B7A3" />
+      <polygon points="628,29 670,24 657,62" fill="#F27EA9" />
+      <polygon points="712,19 754,15 740,52" fill="#8E5BB5" />
+      <polygon points="800,11 841,8 827,45" fill="#FFC93C" />
+      <polygon points="887,6 929,5 913,40" fill="#57B7A3" />
+      <polygon points="974,4 1016,3 999,39" fill="#F59A3E" />
+      <polygon points="1061,4 1102,5 1084,40" fill="#F27EA9" />
+    </g>
+    <g>
+      <line x1="86" y1="26" x2="86" y2="54" stroke="#8A6D4B" stroke-width="1.5" />
+      <circle cx="86" cy="61" r="10.5" fill="#FFE0B8" stroke="#F59A3E" stroke-width="2" />
+      <line x1="258" y1="56" x2="258" y2="73" stroke="#8A6D4B" stroke-width="1.5" />
+      <circle cx="258" cy="80" r="10.5" fill="#BFE8DC" stroke="#57B7A3" stroke-width="2" />
+      <line x1="431" y1="54" x2="431" y2="66" stroke="#8A6D4B" stroke-width="1.5" />
+      <circle cx="431" cy="73" r="10.5" fill="#FFF0B8" stroke="#E8A33D" stroke-width="2" />
+      <line x1="604" y1="34" x2="604" y2="58" stroke="#8A6D4B" stroke-width="1.5" />
+      <circle cx="604" cy="65" r="10.5" fill="#E3D2F5" stroke="#8E5BB5" stroke-width="2" />
+      <line x1="776" y1="13" x2="776" y2="30" stroke="#8A6D4B" stroke-width="1.5" />
+      <circle cx="776" cy="37" r="10.5" fill="#FAD2E1" stroke="#F27EA9" stroke-width="2" />
+      <line x1="951" y1="4" x2="951" y2="25" stroke="#8A6D4B" stroke-width="1.5" />
+      <circle cx="951" cy="32" r="10.5" fill="#BFE8DC" stroke="#57B7A3" stroke-width="2" />
+    </g>
+  </svg>
+
+  <div class="page">
+    <div class="confetti">
+    <!-- ===== 左側：自然に弾けて散らばる紙吹雪 ===== -->
+    <!-- 左端：密集しすぎず、大小を混ぜて配置 -->
+    <i style="left:3mm;top:43mm;width:7mm;height:2.5mm;background:#F59A3E;transform:rotate(24deg)"></i>
+    <i class="dot" style="left:8mm;top:59mm;width:2.2mm;height:2.2mm;background:#57B7A3;"></i>
+    <i style="left:5mm;top:76mm;width:5mm;height:5mm;background:#F27EA9;transform:rotate(-38deg)"></i>
+    <i style="left:2mm;top:103mm;width:6.5mm;height:2.2mm;background:#8E5BB5;transform:rotate(-16deg)"></i>
+    <i class="dot" style="left:9mm;top:119mm;width:2mm;height:2mm;background:#FFC93C;"></i>
+    <i style="left:5mm;top:143mm;width:5mm;height:2mm;background:#57B7A3;transform:rotate(33deg)"></i>
+    <i style="left:2mm;top:164mm;width:5.5mm;height:5.5mm;background:#F59A3E;transform:rotate(-52deg)"></i>
+    <i class="dot" style="left:8mm;top:180mm;width:3.5mm;height:3.5mm;background:#F27EA9;"></i>
+    <i style="left:4mm;top:198mm;width:6mm;height:2.2mm;background:#8E5BB5;transform:rotate(18deg)"></i>
+    <!-- 中ほど：少しずつ内側へ飛んでいくピース -->
+    <i style="left:23mm;top:29mm;width:5mm;height:2mm;background:#F27EA9;transform:rotate(-42deg)"></i>
+    <i class="dot" style="left:39mm;top:42mm;width:2.2mm;height:2.2mm;background:#FFC93C;"></i>
+    <i style="left:19mm;top:83mm;width:4mm;height:4mm;background:#FFC93C;transform:rotate(28deg)"></i>
+    <i class="dot" style="left:34mm;top:108mm;width:4mm;height:4mm;background:#F59A3E;"></i>
+    <i style="left:22mm;top:151mm;width:5.5mm;height:2.2mm;background:#F27EA9;transform:rotate(-27deg)"></i>
+    <i style="left:31mm;top:183mm;width:6mm;height:2.5mm;background:#57B7A3;transform:rotate(39deg)"></i>
+    <!-- 内側まで飛んできた先頭ピース：控えめに -->
+    <i style="left:59mm;top:30mm;width:4.5mm;height:2mm;background:#8E5BB5;transform:rotate(-19deg)"></i>
+    <i class="dot" style="left:86mm;top:48mm;width:2mm;height:2mm;background:#F59A3E;"></i>
+    <i style="left:61mm;top:194mm;width:5mm;height:2mm;background:#F59A3E;transform:rotate(29deg)"></i>
+    <!-- ===== 右側から内側へ弾けるグループ（左右非対称の軌跡） ===== -->
+    <!-- 右端：自然に弾けて散らばる紙吹雪 -->
+    <i style="left:290mm;top:40mm;width:7mm;height:2.5mm;background:#8E5BB5;transform:rotate(-29deg)"></i>
+    <i style="left:285mm;top:59mm;width:5mm;height:5mm;background:#FFC93C;transform:rotate(41deg)"></i>
+    <i class="dot" style="left:292mm;top:72mm;width:2mm;height:2mm;background:#F27EA9;"></i>
+    <i style="left:287mm;top:96mm;width:6.5mm;height:2.5mm;background:#57B7A3;transform:rotate(19deg)"></i>
+    <i style="left:292mm;top:119mm;width:2.2mm;height:2.2mm;background:#F59A3E;transform:rotate(-44deg)"></i>
+    <i class="dot" style="left:284mm;top:143mm;width:4mm;height:4mm;background:#8E5BB5;"></i>
+    <i style="left:290mm;top:155mm;width:7mm;height:2.5mm;background:#F27EA9;transform:rotate(-31deg)"></i>
+    <i style="left:286mm;top:178mm;width:5.5mm;height:5.5mm;background:#57B7A3;transform:rotate(54deg)"></i>
+    <i class="dot" style="left:292mm;top:191mm;width:2mm;height:2mm;background:#FFC93C;"></i>
+    <!-- 中ほどへ飛ぶピース（左側の流れとズラして非対称に） -->
+    <i style="left:264mm;top:27mm;width:5.5mm;height:2.2mm;background:#FFC93C;transform:rotate(36deg)"></i>
+    <i class="dot" style="left:248mm;top:38mm;width:3.6mm;height:3.6mm;background:#57B7A3;"></i>
+    <i style="left:234mm;top:23mm;width:6mm;height:2mm;background:#F27EA9;transform:rotate(-21deg)"></i>
+    <i style="left:271mm;top:88mm;width:4.5mm;height:4.5mm;background:#8E5BB5;transform:rotate(-34deg)"></i>
+    <i class="dot" style="left:262mm;top:118mm;width:3mm;height:3mm;background:#F59A3E;"></i>
+    <i style="left:272mm;top:144mm;width:6.5mm;height:2.2mm;background:#FFC93C;transform:rotate(25deg)"></i>
+    <i style="left:261mm;top:185mm;width:5mm;height:2.2mm;background:#8E5BB5;transform:rotate(-37deg)"></i>
+    <i class="dot" style="left:246mm;top:198mm;width:3.8mm;height:3.8mm;background:#F27EA9;"></i>
+    <!-- 勢いよく内側まで飛んできた先頭ピース -->
+    <i style="left:212mm;top:22mm;width:5mm;height:2mm;background:#F59A3E;transform:rotate(17deg)"></i>
+    <i style="left:216mm;top:200mm;width:5.5mm;height:2mm;background:#57B7A3;transform:rotate(-24deg)"></i>
+    <i class="dot" style="left:182mm;top:203mm;width:3mm;height:3mm;background:#FFC93C;"></i>
+  </div>
+    <!-- 上：引きのメッセージ -->
+    <div class="top">
+      <div class="message">
+        <div class="placeholder">たゃ と はじめる Nostr</div>
+        <div class="placeholder-sub">ほかにも入り口がたくさん！どこからでもwelcome！</div>
+      </div>
+    </div>
+
+    <!-- 下：ページの約3/4 -->
+    <div class="bottom">
+      <!-- 左下：flowgazer -->
+      <div class="card card-flow">
+        <div class="card-head">
+          <div class="name">flowgazer</div>
+          <div class="tag">ここでも鍵ペアをゲットできます！</div>
+        </div>
+        <div class="card-body">
+          <div class="shot" style="z-index: 2;"><img src="assets/flowgazer-screenshot-v2.jpg" alt="flowgazerの画面"></div>
+          <div class="under">
+            <div class="qrbox">
+              <img class="qr" src="assets/qr-flowgazer.jpg" alt="flowgazerのQRコード">
+              <div class="url">ompomz.github.io/flowgazer</div>
+            </div>
+            <div class="steps"><b>①</b> QRを読み取る　<br><b>②</b> ピンクの「新しい鍵ペアを生成して<br>　 試す！」をタップ　<br><b>③</b>
+              なになう？？ツイートしよう！<br>　 プロフィールの編集方法などは<br>　 noteを読んでみてね → </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右下：note -->
+      <div class="card card-note">
+        <div class="card-head">
+          <div class="name">Nostrのはじめかた</div>
+          <div class="tag">note｜たゃ</div>
+        </div>
+        <div class="card-body">
+          <div class="shot" style="z-index: 2;"><img src="assets/note-thumb.jpg" alt="note記事のサムネイル"></div>
+          <div class="under">
+            <div class="qrbox">
+              <img class="qr" src="assets/qr-note.jpg" alt="note記事のQRコード">
+              <div class="url">note.com/omks_hinori</div>
+            </div>
+            <div class="steps">わからないなりに解説をしてみました！<br>たゃのお気持ちnoteです。<br>心とお時間に余裕のある方はぜひ。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>
